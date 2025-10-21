@@ -8,6 +8,7 @@ import assuranceRoutes from '../Routes/assuranceRoutes.js';
 import allergyRoutes from '../Routes/allergyRoutes.js';
 import patientFolderRoutes from '../Routes/patientMedicalFolderRoutes.js';
 import adminRoutes from '../Routes/adminRoutes.js';
+import profileRoutes from '../Routes/profileRoutes.js';
 import { swaggerUi, specs } from '../config/swagger.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -35,6 +36,7 @@ app.use('/api/assurances', assuranceRoutes);
 app.use('/api/allergies', allergyRoutes);
 app.use('/api/patients', patientFolderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/profile', profileRoutes);
 
 app.get('/', (req, res) => {
   res.send('✅ API is running...');
