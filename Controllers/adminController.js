@@ -123,7 +123,6 @@ export const getAllPatientFolders = async (req, res) => {
   }
 };
 
-// 5. View all clinic appointments
 export const getAllAppointments = async (req, res) => {
   try {
     const { status, date } = req.query;
