@@ -1,5 +1,4 @@
 import User from '../models/user.js';
-import bcrypt from 'bcryptjs';
 
 // Get user profile
 export const getProfile = async (req, res) => {
@@ -67,7 +66,7 @@ export const updatePassword = async (req, res) => {
             });
         }
 
-        const user = await User.findById(req.params.id);
+        const user = await User.findById(req.userId);
         if (!user) {
             return res.status(404).json({
                 message: "User not found"

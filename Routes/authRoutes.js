@@ -1,6 +1,14 @@
 import express from 'express';
-import { register, login, refreshToken, logout } from '../Controllers/authController.js';
+import {
+    register,
+    login,
+    logout,
+    refreshToken,
+    forgotPassword,
+    resetPassword
+} from '../Controllers/authController.js';
 import { protect } from '../middlewares/auth.js';
+import { loginSchema, validateUser, validate } from '../middlewares/validation.js';
 
 const router = express.Router();
 
@@ -45,14 +53,14 @@ const router = express.Router();
  *       400:
  *         description: User already exists
  */
-router.post('/register', register);
+router.post('/register', validate(validateUser), register);
 
 /**
  * @swagger
  * /api/auth/login:
  *   post:
  *     summary: Login user
- *     tags: [Authentication]
+ *     tags: [Auth]
  *     security: []
  *     requestBody:
  *       required: true
@@ -71,12 +79,13 @@ router.post('/register', register);
  *       400:
  *         description: Invalid credentials
  */
-router.post('/login', login);
+router.post('/login', validate(loginSchema), login);
 
 router.post('/refresh', refreshToken);
+router.post('/forgotPassword', forgotPassword);
+router.post('/resetPassword/:token', resetPassword);
 
 // Protected routes
 router.post('/logout', protect, logout);
-
 
 export default router;

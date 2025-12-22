@@ -1,6 +1,14 @@
 import mongoose from "mongoose";
 
 const patientMedicalFolderSchema = new mongoose.Schema({
+    firstName : {
+        type: String,
+        required: true
+    },
+    lastName : {
+        type: String,
+        required: true
+    },
     // Patient Basic Info
     medicalRecordNumber: {
         type: String,
@@ -13,7 +21,7 @@ const patientMedicalFolderSchema = new mongoose.Schema({
     },
     gender: {
         type: String,
-        enum: ["Male", "Female", "Other"],
+        enum: ["Male", "Female"],
         required: true
     },
     bloodType: {
@@ -22,11 +30,7 @@ const patientMedicalFolderSchema = new mongoose.Schema({
         required: true
     },
     address: {
-        street: { type: String, required: true },
-        city: { type: String, required: true },
-        state: { type: String, required: true },
-        zipCode: { type: String, required: true },
-        country: { type: String, default: "USA" }
+         type: String, required: true 
     },
     phoneNumber: {
         type: String,
@@ -48,9 +52,6 @@ const patientMedicalFolderSchema = new mongoose.Schema({
     },
     
     // Medical Information
-    medicalHistory: {
-        type: String
-    },
     currentMedications: [{
         name: { type: String, required: true },
         dosage: { type: String, required: true },
@@ -119,4 +120,4 @@ const patientMedicalFolderSchema = new mongoose.Schema({
     timestamps: true
 });
 
-export default mongoose.model('PatientMedicalFolder', patientMedicalFolderSchema);
+export default mongoose.model('MedicalFolder', patientMedicalFolderSchema);

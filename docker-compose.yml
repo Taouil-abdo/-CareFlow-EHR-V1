@@ -1,63 +1,125 @@
 version: '3.8'
 
 services:
-  # MongoDB Database
-  mongodb:
-    image: mongo:7.0
-    container_name: careflow-mongodb
-    restart: always
+  # Node.js API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: careflow-api
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/careflow
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MINIO_ENDPOINT=minio
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-admin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-password123}
+      - MINIO_BUCKET=careflow-documents
+      - STORAGE_TYPE=minio
+      - JWT_SECRET=${JWT_SECRET:-your_secret_key_change_in_production}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-your_refresh_secret_change_in_production}
+    depends_on:
+      - mongo
+      - redis
+      - minio
+    restart: unless-stopped
+    networks:
+      - careflow-network
+    volumes:
+      - ./logs:/app/logs
+
+  # MongoDB
+  mongo:
+    image: mongo:7
+    container_name: careflow-mongo
     ports:
       - "27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password123
-      MONGO_INITDB_DATABASE: CareFlowEhr
+      - MONGO_INITDB_DATABASE=careflow
     volumes:
-      - mongodb_data:/data/db
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    restart: unless-stopped
     networks:
       - careflow-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/careflow --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # Node.js API
-  api:
-    build: .
-    container_name: careflow-api
-    restart: always
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: careflow-redis
     ports:
-      - "3000:3000"
-    environment:
-      NODE_ENV: production
-      PORT: 3000
-      MONGODB_URI: mongodb://admin:password123@mongodb:27017/CareFlowEhr?authSource=admin
-      JWT_SECRET: your-super-secret-jwt-key-here
-      JWT_REFRESH_SECRET: your-super-secret-refresh-key-here
-    depends_on:
-      - mongodb
+      - "6379:6379"
+    command: redis-server --appendonly yes
     volumes:
-      - .:/app
-      - /app/node_modules
+      - redis-data:/data
+    restart: unless-stopped
     networks:
       - careflow-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
-  # MongoDB Admin Interface (Optional)
-  mongo-express:
-    image: mongo-express:1.0.0
-    container_name: careflow-mongo-express
-    restart: always
+  # MinIO (S3-compatible storage)
+  minio:
+    image: minio/minio:latest
+    container_name: careflow-minio
     ports:
-      - "8081:8081"
+      - "9000:9000"
+      - "9001:9001"
     environment:
-      ME_CONFIG_MONGODB_ADMINUSERNAME: admin
-      ME_CONFIG_MONGODB_ADMINPASSWORD: password123
-      ME_CONFIG_MONGODB_URL: mongodb://admin:password123@mongodb:27017/
-      ME_CONFIG_BASICAUTH: false
-    depends_on:
-      - mongodb
+      - MINIO_ROOT_USER=${MINIO_ACCESS_KEY:-admin}
+      - MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY:-password123}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
     networks:
       - careflow-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
 
-volumes:
-  mongodb_data:
+  # MinIO Client (for bucket creation)
+  minio-init:
+    image: minio/mc:latest
+    container_name: careflow-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 10;
+      /usr/bin/mc alias set myminio http://minio:9000 ${MINIO_ACCESS_KEY:-admin} ${MINIO_SECRET_KEY:-password123};
+      /usr/bin/mc mb myminio/careflow-documents --ignore-existing;
+      /usr/bin/mc anonymous set download myminio/careflow-documents;
+      exit 0;
+      "
+    networks:
+      - careflow-network
 
 networks:
   careflow-network:
     driver: bridge
+
+volumes:
+  mongo-data:
+    driver: local
+  mongo-config:
+    driver: local
+  redis-data:
+    driver: local
+  minio-data:
+    driver: local

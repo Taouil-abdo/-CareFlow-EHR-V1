@@ -1,27 +1,24 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
+const laboratorySchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    location: {
+      type: String,
+      required: true,
+    },
+    contactNumber: {
+      type: String,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-const LabShema = new mongoose.Schema({
-    LabName :{
-        type : String,
-        required : true
-    },Location:{
-        type : String,
-        required : true
-    },contactNumber:{
-        type : String,
-        required : true
-    },test : [{
-        testName : {type : String, required : true},
-        price : {type : Number, required : true},
-        description : {type : String, required : true}
-    }],
-
-},{
-    timestamps : true
-});
-
-export default mongoose.model('laboratory',LabShema)
-
-
-
+export default mongoose.model('Laboratory', laboratorySchema);
